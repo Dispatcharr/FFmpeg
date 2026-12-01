@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Build the Intel free-kernel media stack into PREFIX (amd64 only).
+# Build the Intel media stack into PREFIX (amd64 only).
 # Pins come from intel-media.env (export before calling).
 #
 # Stack (keep these on the same Intel media release train):
-#   libva, gmmlib, media-driver (ENABLE_NONFREE_KERNELS=OFF), libvpl, vpl-gpu-rt
+#   libva, gmmlib, media-driver (ENABLE_NONFREE_KERNELS=ON), libvpl, vpl-gpu-rt
 #
-# Ubuntu 26.04's intel-media-va-driver / libmfx-gen stay on 26.1.2, which breaks
-# hevc_qsv on Arc (Invalid FrameType:0). Building the free-kernel driver from
-# upstream restores a current iHD without the multiverse non-free package.
+# Full-feature iHD includes Intel's closed-source EU kernels. That restores
+# Gen8-Gen9.5 VAAPI VPP (scale/deinterlace) and richer encode paths. It is not
+# FFmpeg --enable-nonfree: Media SDK / libmfxhw64 stays omitted (abandoned,
+# known unpatched CVEs). QSV therefore remains Gen12+ via libmfx-gen only.
+#
+# Ubuntu 26.04's intel-media-va-driver is still 26.1.2 and breaks hevc_qsv on
+# Arc (Invalid FrameType:0). Building iHD from upstream keeps a current driver.
 set -euo pipefail
 
 PREFIX="${PREFIX:-/usr/local}"
@@ -91,7 +95,7 @@ cmake --build /tmp/gmmlib/build -j"$JOBS"
 cmake --install /tmp/gmmlib/build
 rm -rf /tmp/gmmlib
 
-echo "**** media-driver ${INTEL_MEDIA_DRIVER_VERSION} (free-kernel) ****"
+echo "**** media-driver ${INTEL_MEDIA_DRIVER_VERSION} (full-feature) ****"
 fetch_tree media-driver "$INTEL_MEDIA_DRIVER_URL" /tmp/media-driver
 # GCC 15 treats some libstdc++ false positives as errors under -Werror=array-bounds.
 cmake -S /tmp/media-driver -B /tmp/media-driver/build -GNinja \
@@ -100,7 +104,7 @@ cmake -S /tmp/media-driver -B /tmp/media-driver/build -GNinja \
   -DCMAKE_INSTALL_LIBDIR="lib/${TRIPLET}" \
   -DCMAKE_CXX_FLAGS="-Wno-error=array-bounds" \
   -DENABLE_KERNELS=ON \
-  -DENABLE_NONFREE_KERNELS=OFF \
+  -DENABLE_NONFREE_KERNELS=ON \
   -DBUILD_CMRTLIB=ON \
   -DLIBVA_DRIVERS_PATH="$DRI_PATH"
 cmake --build /tmp/media-driver/build -j"$JOBS"
@@ -185,9 +189,10 @@ find "${RUNTIME_ROOT}/usr" -type f \( -name '*.so' -o -name '*.so.*' \) \
   -exec strip --strip-unneeded {} +
 
 ihd_size="$(wc -c < "${LOCAL_LIBDIR}/dri/iHD_drv_video.so")"
-# Free-kernel builds are ~15-25MB. Full/non-free builds are ~40MB+.
-if [[ "$ihd_size" -gt 35000000 ]]; then
-  echo "iHD_drv_video.so is ${ihd_size} bytes; expected a free-kernel build under ~35MB" >&2
+# Full-feature builds are ~40MB+. Free-kernel builds are ~15-25MB; reject those
+# so a flipped cmake flag cannot silently ship the limited driver.
+if [[ "$ihd_size" -lt 30000000 ]]; then
+  echo "iHD_drv_video.so is ${ihd_size} bytes; expected a full-feature build over ~30MB" >&2
   exit 1
 fi
 
@@ -196,10 +201,10 @@ mkdir -p "${PREFIX}/share/doc/dispatcharr-ffmpeg"
   echo "LIBVA_VERSION=${LIBVA_VERSION}"
   echo "INTEL_GMMLIB_VERSION=${INTEL_GMMLIB_VERSION}"
   echo "INTEL_MEDIA_DRIVER_VERSION=${INTEL_MEDIA_DRIVER_VERSION}"
-  echo "INTEL_MEDIA_DRIVER_BUILD=free-kernel"
+  echo "INTEL_MEDIA_DRIVER_BUILD=full-feature"
   echo "LIBVPL_VERSION=${LIBVPL_VERSION}"
   echo "VPL_GPU_RT_VERSION=${VPL_GPU_RT_VERSION}"
 } > "${PREFIX}/share/doc/dispatcharr-ffmpeg/INTEL-MEDIA.txt"
 
-echo "Intel free-kernel media stack installed to ${PREFIX}"
+echo "Intel full-feature media stack installed to ${PREFIX}"
 echo "Runtime bundle: ${RUNTIME_ROOT} (iHD ${ihd_size} bytes)"

@@ -162,8 +162,8 @@ require_doc 'SOURCE_REVISION'
 # INTEL-MEDIA.txt is written before this smoke test on amd64 only.
 if [[ "$arch" == "amd64" ]]; then
   require_doc 'INTEL-MEDIA.txt'
-  if ! grep -q '^INTEL_MEDIA_DRIVER_BUILD=free-kernel$' "${doc_dir}/INTEL-MEDIA.txt"; then
-    echo "INTEL-MEDIA.txt must record free-kernel build" >&2
+  if ! grep -q '^INTEL_MEDIA_DRIVER_BUILD=full-feature$' "${doc_dir}/INTEL-MEDIA.txt"; then
+    echo "INTEL-MEDIA.txt must record full-feature build" >&2
     cat "${doc_dir}/INTEL-MEDIA.txt" >&2
     exit 1
   fi

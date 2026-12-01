@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # Redistributable FFmpeg for Dispatcharr:
-#   GPL v3 + version3, GnuTLS, fdk-aac-stripped, NVENC API 13.0, no nonfree.
+#   GPL v3 + version3, GnuTLS, fdk-aac-stripped, NVENC API 13.0, no FFmpeg --enable-nonfree.
 # Keep UBUNTU_BASE in sync with versions.env (Ubuntu 26.04 / resolute).
 ARG UBUNTU_BASE=ubuntu:26.04
 
@@ -44,7 +44,7 @@ RUN set -eux; \
     fi; \
     rm -rf /var/lib/apt/lists/*
 
-# --- Intel free-kernel media stack (amd64 only) ---
+# --- Intel full-feature media stack (amd64 only) ---
 # Separate pin file so bumping FFmpeg/codecs in versions.env does not bust this
 # GHA/Buildx layer. It is rebuilt only when intel-media.env, build-intel-media.sh,
 # or the toolchain apt layer above changes.
@@ -164,8 +164,8 @@ ARG TARGETARCH
 
 # Package SONAMEs are for Ubuntu 26.04 (resolute). Re-check when bumping the base.
 # mesa-libgallium ships the AMD VA drivers (radeonsi, r600). Ubuntu 26 has no mesa-va-drivers package.
-# amd64: i965 stays on Ubuntu; iHD / libvpl / libmfx-gen come from the free-kernel
-# source build (see INTEL-MEDIA.txt). NVIDIA drivers stay on the host.
+# amd64: i965 stays on Ubuntu; iHD / libvpl / libmfx-gen come from the
+# full-feature source build (see INTEL-MEDIA.txt). NVIDIA drivers stay on the host.
 RUN set -eux; \
     apt-get update && apt-get install --no-install-recommends -y \
     ca-certificates \
@@ -205,7 +205,7 @@ RUN set -eux; \
 COPY --from=builder /usr/local/bin/ffmpeg /usr/local/bin/ffprobe /usr/local/bin/
 # Builder docs first, then write UBUNTU-PACKAGES.txt so a directory COPY cannot replace it.
 COPY --from=builder /usr/local/share/doc/dispatcharr-ffmpeg /usr/local/share/doc/dispatcharr-ffmpeg
-# Free-kernel Intel userspace (amd64), rooted at /: libva, libvpl, gmmlib and iHD
+# Full-feature Intel userspace (amd64), rooted at /: libva, libvpl, gmmlib and iHD
 # under /usr/local, libmfx-gen under /usr/lib (the libvpl dispatcher only searches
 # system directories). Only a placeholder on arm64.
 COPY --from=builder /opt/intel-media-runtime/ /
@@ -264,7 +264,7 @@ RUN set -eu; \
 # container starts. "video" is what bind-mounts libnvidia-encode.so.1 and
 # libnvcuvid.so.1 from the host. Without it the default is compute,utility,
 # which is enough for nvidia-smi and not enough for NVENC.
-# LIBVA_DRIVERS_PATH: our free-kernel iHD (amd64) first, then Ubuntu dri
+# LIBVA_DRIVERS_PATH: our full-feature iHD (amd64) first, then Ubuntu dri
 # (i965 / radeonsi / r600). Both triplets are listed so one ENV works on
 # amd64 and arm64; missing directories are ignored by libva.
 # LD_LIBRARY_PATH is unset on purpose: ldconfig above registers
@@ -277,6 +277,6 @@ ENV PATH="/usr/local/bin:${PATH}" \
     LIBVA_DRIVERS_PATH="/usr/local/lib/x86_64-linux-gnu/dri:/usr/local/lib/aarch64-linux-gnu/dri:/usr/lib/x86_64-linux-gnu/dri:/usr/lib/aarch64-linux-gnu/dri"
 
 LABEL org.opencontainers.image.title="ffmpeg" \
-      org.opencontainers.image.description="Redistributable FFmpeg image for Dispatcharr. GPL v3, GnuTLS, NVENC API 13.0, no nonfree." \
+      org.opencontainers.image.description="Redistributable FFmpeg image for Dispatcharr. GPL v3, GnuTLS, NVENC API 13.0, no FFmpeg --enable-nonfree (Intel iHD is full-feature)." \
       org.opencontainers.image.source="https://github.com/Dispatcharr/FFmpeg" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
