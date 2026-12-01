@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Print the newest LAME orig tarball version from the Ubuntu pool.
+# Print the latest stable LAME release from SourceForge (upstream).
 #
-# Stock sourceforge 3.100 fails on GCC 15. Ubuntu's orig tarballs (3.101 beta,
-# then 4.0) are what we build. This script tracks that pool, not sourceforge.
+# Skips beta folders (e.g. 4.1beta1). Stock 3.100 failed on GCC 15; 4.0+ is the
+# current stable line and builds on Ubuntu 26.04.
 #
 # Usage:
 #   ./scripts/resolve-lame.sh            # 4.0
-#   ./scripts/resolve-lame.sh --url      # pool URL
+#   ./scripts/resolve-lame.sh --url      # tarball URL
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,47 +14,24 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "${ROOT}/versions.env"
 
 mode="${1:-}"
-POOL_URL="https://archive.ubuntu.com/ubuntu/pool/main/l/lame/"
-
-listing="$(curl -fsSL "$POOL_URL")"
-
-mapfile -t archives < <(
-  printf '%s\n' "$listing" \
-    | grep -oE 'lame_[^"/]+\.orig\.tar\.(gz|xz|bz2)' \
-    | sort -u
-)
-
-if [[ ${#archives[@]} -eq 0 ]]; then
-  echo "No LAME orig tarballs found in the Ubuntu pool" >&2
-  exit 1
-fi
+FILES_URL="https://sourceforge.net/projects/lame/files/lame/"
 
 mapfile -t versions < <(
-  printf '%s\n' "${archives[@]}" \
-    | sed -E 's/^lame_//; s/\.orig\.tar\.(gz|xz|bz2)$//' \
+  curl -fsSL "$FILES_URL" \
+    | grep -oE 'files/lame/[0-9][^"/]+/' \
+    | sed -E 's|^files/lame/||; s|/$||' \
+    | grep -E '^[0-9]+(\.[0-9]+)+$' \
     | sort -u \
     | sort -V
 )
 
-latest="${versions[-1]}"
-
-archive=""
-for candidate in gz xz bz2; do
-  name="lame_${latest}.orig.tar.${candidate}"
-  for a in "${archives[@]}"; do
-    if [[ "$a" == "$name" ]]; then
-      archive="$name"
-      break 2
-    fi
-  done
-done
-
-if [[ -z "$archive" ]]; then
-  echo "Could not determine archive name for LAME ${latest}" >&2
+if [[ ${#versions[@]} -eq 0 ]]; then
+  echo "No stable LAME releases found on SourceForge" >&2
   exit 1
 fi
 
-url="${POOL_URL}${archive}"
+latest="${versions[-1]}"
+url="https://downloads.sourceforge.net/project/lame/lame/${latest}/lame-${latest}.tar.gz"
 
 case "$mode" in
   --url) echo "$url" ;;

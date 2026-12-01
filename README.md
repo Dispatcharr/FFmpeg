@@ -37,7 +37,7 @@ docker run --rm ghcr.io/dispatcharr/ffmpeg:local ffmpeg -hide_banner -version
 Workflows:
 
 - `.github/workflows/build.yml` — manual only. Builds the amd64 + arm64 image and publishes it to GHCR. Pushes and pull requests do not run it.
-- `.github/workflows/version-bump.yml`: daily, on push to `main`, and manual. Opens one PR per pin when a newer release (or branch tip) appears on the series / ref in `versions.env`: FFmpeg (`FFMPEG_SERIES`), nv-codec-headers (`NV_CODEC_HEADERS_SERIES`), fdk-aac-stripped (`FDK_AAC_STRIPPED_REF`), x264 (`X264_REF`), x265 (`X265_SERIES`), LAME (Ubuntu pool), Opus, dav1d, and libvpx. Branches are `chore/<pin>-bump`. Merging one recreates any still-needed bump branches from current `main`. Merging does not build the image.
+- `.github/workflows/version-bump.yml`: daily, on push to `main`, and manual. Opens one PR per pin when a newer release (or branch tip) appears on the series / ref in `versions.env`: FFmpeg (`FFMPEG_SERIES`), nv-codec-headers (`NV_CODEC_HEADERS_SERIES`), fdk-aac-stripped (`FDK_AAC_STRIPPED_REF`), x264 (`X264_REF`), x265 (`X265_SERIES`), LAME (SourceForge stable), Opus, dav1d, and libvpx. Branches are `chore/<pin>-bump`. Merging one recreates any still-needed bump branches from current `main`. Merging does not build the image.
 
 Tags (after a build). These names point at that build:
 

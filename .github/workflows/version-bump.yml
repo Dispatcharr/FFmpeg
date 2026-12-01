@@ -12,7 +12,7 @@ name: Version bump PRs
 #   fdk-aac-stripped    FDK_AAC_STRIPPED_REF tip (stripped5)
 #   x264                X264_REF tip (master)
 #   x265                X265_SERIES (e.g. 4)
-#   lame                newest Ubuntu pool orig tarball
+#   lame                newest stable SourceForge release
 #   opus                OPUS_SERIES (e.g. 1)
 #   dav1d               DAV1D_SERIES (e.g. 1)
 #   libvpx              LIBVPX_SERIES (e.g. 1)
@@ -374,7 +374,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Resolve newest Ubuntu pool orig tarball
+      - name: Resolve newest SourceForge stable release
         id: latest
         run: |
           set -euo pipefail
@@ -392,7 +392,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
           echo "Current pin: ${LAME_VERSION}"
-          echo "Latest Ubuntu pool orig: ${NEW_VERSION}"
+          echo "Latest SourceForge stable: ${NEW_VERSION}"
 
       - name: Update versions.env
         if: steps.latest.outputs.changed == 'true'
@@ -418,13 +418,13 @@ jobs:
           commit-message: |
             chore: bump LAME to ${{ steps.latest.outputs.version }}
 
-            Newest Ubuntu pool orig tarball.
+            Newest stable SourceForge release.
           title: "chore: bump LAME to ${{ steps.latest.outputs.version }}"
           body: |
             ## Summary
             - Bump `LAME_VERSION` from `${{ steps.latest.outputs.current }}` to `${{ steps.latest.outputs.version }}`.
             - Source: `${{ steps.latest.outputs.url }}`
-            - Tracked from the Ubuntu pool (not sourceforge). Stock 3.100 fails on GCC 15.
+            - Tracked from SourceForge stable releases (betas skipped).
 
             ## Test plan
             - [ ] Merge this PR, then run `build.yml` manually
